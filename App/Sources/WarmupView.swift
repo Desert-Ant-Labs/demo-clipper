@@ -48,7 +48,7 @@ struct WarmupView: View {
     }
 
     /// Only a fetch reports a fraction. Preparing is Core ML compiling for this
-    /// machine and MLX reading weights, neither of which counts anything.
+    /// machine and Ant Kernels loading weights, neither of which counts anything.
     private func progress(of model: ModelWarmup.Model) -> Double? {
         if case .downloading(let fraction) = warmup.state(of: model) { fraction } else { nil }
     }

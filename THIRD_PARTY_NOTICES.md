@@ -38,24 +38,7 @@ carries the pins.
 
 | Package | License | Copyright |
 |---|---|---|
+| [Sparkle](https://github.com/sparkle-project/Sparkle) | MIT | © 2006-2013 Andy Matuschak, © 2009-2013 Elgato Systems GmbH, © 2011-2014 Kornel Lesiński, © 2015-2024 Mayur Pawashe, and contributors |
 | [swift-argument-parser](https://github.com/apple/swift-argument-parser) | Apache-2.0 | Apple Inc. |
-| [mlx-swift](https://github.com/ml-explore/mlx-swift) | MIT | © 2023 ml-explore |
-| [mlx-swift-lm](https://github.com/ml-explore/mlx-swift-lm) | MIT | © 2024 ml-explore |
-| [swift-transformers](https://github.com/huggingface/swift-transformers) | Apache-2.0 | © 2022 Hugging Face SAS |
-| [swift-huggingface](https://github.com/huggingface/swift-huggingface) | Apache-2.0 | © 2025 Hugging Face SAS |
-| [swift-jinja](https://github.com/huggingface/swift-jinja) | Apache-2.0 | © 2022 Hugging Face SAS |
-| [EventSource](https://github.com/mattt/EventSource) | MIT | © 2025 Mattt |
-| [yyjson](https://github.com/ibireme/yyjson) | MIT | © 2020 YaoYuan |
-| [ZIPFoundation](https://github.com/weichsel/ZIPFoundation) | MIT | © 2017-2025 Thomas Zoechling |
-| [swift-asn1](https://github.com/apple/swift-asn1) | Apache-2.0 | Apple Inc. |
-| [swift-atomics](https://github.com/apple/swift-atomics) | Apache-2.0 | Apple Inc. |
-| [swift-collections](https://github.com/apple/swift-collections) | Apache-2.0 | Apple Inc. |
-| [swift-crypto](https://github.com/apple/swift-crypto) | Apache-2.0 | Apple Inc. |
-| [swift-nio](https://github.com/apple/swift-nio) | Apache-2.0 | Apple Inc. |
-| [swift-numerics](https://github.com/apple/swift-numerics) | Apache-2.0 | Apple Inc. |
-| [swift-syntax](https://github.com/swiftlang/swift-syntax) | Apache-2.0 | Apple Inc. |
-| [swift-system](https://github.com/apple/swift-system) | Apache-2.0 | Apple Inc. |
 
-Only swift-argument-parser is declared by Clipper. The rest arrive through the
-model packages and are listed because they ship in the app; the MLX ones come
-in because `Packages/MLXTrait` enables the core's `MLX` trait.
+Sparkle ships in the app, and swift-argument-parser ships in the CLI.

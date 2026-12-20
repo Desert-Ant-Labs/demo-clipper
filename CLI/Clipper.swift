@@ -1,5 +1,6 @@
 import ArgumentParser
 import AVFoundation
+import DesertAnt
 import Foundation
 import Title
 import Transcript
@@ -70,6 +71,9 @@ struct Clipper: AsyncParsableCommand {
     }
 
     func run() async throws {
+        if let apiKey = ProcessInfo.processInfo.environment["DAL_API_KEY"], !apiKey.isEmpty {
+            DesertAnt.configure(apiKey: apiKey)
+        }
         if let fromTranscript {
             try await clipTranscripts(at: URL(filePath: fromTranscript).standardizedFileURL)
             return
@@ -204,7 +208,7 @@ extension Clipper {
     }
 
     private func emit(_ reports: [Report]) throws {
-        let encoder = JSONEncoder()
+        let encoder = Foundation.JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         let payload = reports.count == 1 ? try encoder.encode(reports[0]) : try encoder.encode(reports)
         print(String(decoding: payload, as: UTF8.self))
@@ -241,13 +245,13 @@ private struct Transcripts {
         let data = try Data(contentsOf: url)
         let stem = url.deletingPathExtension().lastPathComponent
 
-        if let one = try? JSONDecoder().decode([String].self, from: data) {
+        if let one = try? Foundation.JSONDecoder().decode([String].self, from: data) {
             return [Transcripts(name: stem, sentences: one)]
         }
-        if let one = try? JSONDecoder().decode(Entry.self, from: data) {
+        if let one = try? Foundation.JSONDecoder().decode(Entry.self, from: data) {
             return [Transcripts(name: one.stratum ?? stem, sentences: one.sentences)]
         }
-        let many = try JSONDecoder().decode([Entry].self, from: data)
+        let many = try Foundation.JSONDecoder().decode([Entry].self, from: data)
         return many.enumerated().map { index, entry in
             Transcripts(name: entry.stratum ?? "\(stem) \(index + 1)", sentences: entry.sentences)
         }

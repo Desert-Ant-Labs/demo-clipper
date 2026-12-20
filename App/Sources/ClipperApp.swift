@@ -1,4 +1,5 @@
 import AppKit
+import DesertAnt
 import DesertAntUI
 import SwiftUI
 
@@ -7,6 +8,9 @@ struct ClipperApp: App {
     @State private var warmup = ModelWarmup()
 
     init() {
+        if let apiKey = Bundle.main.object(forInfoDictionaryKey: "DAL_API_KEY") as? String, !apiKey.isEmpty {
+            DesertAnt.configure(apiKey: apiKey)
+        }
         _ = Updates.shared
     }
 

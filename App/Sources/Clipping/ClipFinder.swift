@@ -91,7 +91,7 @@ actor ClipFinder {
         !namesClips || locations.title != nil || TitleModel.isAvailable()
     }
 
-    /// Loads the writer on its own. MLX reads the weights here.
+    /// Loads the writer on its own.
     ///
     /// A directory of our own is adopted as it stands. Without one the weights
     /// come off the Hub into the managed cache, the same fetch `Clips` and
@@ -103,13 +103,6 @@ actor ClipFinder {
         guard writer == nil else { return }
         guard namesClips else {
             throw ClipSearchError.modelUnavailable("Titles were not asked for.")
-        }
-        guard Self.metalKernelsArePresent else {
-            throw ClipSearchError.modelUnavailable(
-                "MLX has no compiled Metal kernels here, so the card model cannot run. "
-                    + "SwiftPM on the command line cannot build them, which is mlx-swift's "
-                    + "own documented limitation. Build with `mise run build` instead, or "
-                    + "pass --no-titles to pick clips without naming them.")
         }
         let directory: URL
         if let local = locations.title {
@@ -135,9 +128,8 @@ actor ClipFinder {
         }
     }
 
-    /// Whether this run will name its clips. MLX needs its compiled kernels,
-    /// which a SwiftPM command-line build does not produce.
-    nonisolated var writesTitles: Bool { namesClips && Self.metalKernelsArePresent }
+    /// Whether this run will name its clips.
+    nonisolated var writesTitles: Bool { namesClips }
 
     /// Searches for clips, reporting each stage as it finishes.
     ///
@@ -235,26 +227,5 @@ actor ClipFinder {
         // No directory means the managed cache, so a failure here is the fetch
         // itself and the error says what went wrong with it.
         return reason(error)
-    }
-
-    /// Where MLX keeps its compiled Metal kernels, relative to the executable.
-    private static let metalLibrary =
-        "mlx-swift_Cmlx.bundle/Contents/Resources/default.metallib"
-
-    /// True when MLX can find its kernels.
-    ///
-    /// Checked before loading: MLX prints `Failed to load the default metallib`
-    /// and aborts the process rather than throwing. SwiftPM on the command line
-    /// cannot build the shaders, so only an Xcode build has them.
-    private static var metalKernelsArePresent: Bool {
-        let roots = [
-            Bundle.main.resourceURL,
-            Bundle.main.executableURL?.deletingLastPathComponent(),
-            Bundle.main.bundleURL,
-        ].compactMap { $0 }
-        return roots.contains {
-            FileManager.default.fileExists(
-                atPath: $0.appending(path: metalLibrary).path(percentEncoded: false))
-        }
     }
 }

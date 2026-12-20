@@ -48,7 +48,10 @@ struct ModelLocationTests {
         #expect(ModelLocations.missing(wanted, in: folder).count == wanted.count)
 
         let first = try #require(wanted.first)
-        try Data().write(to: folder.appending(path: first))
+        let firstURL = folder.appending(path: first)
+        try FileManager.default.createDirectory(
+            at: firstURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data().write(to: firstURL)
         #expect(ModelLocations.missing(wanted, in: folder) == Array(wanted.dropFirst()),
                 "the satisfied name drops out and every other one still stands")
     }
@@ -58,7 +61,9 @@ struct ModelLocationTests {
     @Test("The required files are the SDK's own declaration")
     func namesComeFromTheSDK() {
         #expect(ModelLocations.clipsFiles.contains("clip_tokenizer.bin"))
-        #expect(ModelLocations.clipsFiles.contains { $0.hasSuffix(".mlmodelc") })
+        #expect(ModelLocations.clipsFiles.contains { $0.hasSuffix(".antk") })
+        #expect(ModelLocations.titleFiles.contains { $0.hasSuffix(".antk") })
+        #expect(ModelLocations.vozFiles.contains { $0.hasSuffix(".antk") })
         #expect(!ModelLocations.clipsFiles.contains { $0.hasSuffix("/") },
                 "the trailing slash is the manifest's directory marker; no file is at that path")
     }

@@ -78,15 +78,10 @@ actor Speech {
         progress: @escaping @Sendable (Progress) -> Void
     ) async throws -> Voz {
         if let voz { return voz }
-        // A directory of our own is loaded as-is. The downloading init resolves
-        // the model's `main` revision against the Hub first, which is a network
-        // call even when every file is already on disk.
-        let voz = if let directory {
-            try Voz(modelDirectory: directory)
-        } else {
-            try await Voz { fetched in
-                progress(.loading(fraction: fetched.fraction))
-            }
+        // A directory of our own is adopted offline and prepared on first load.
+        // Passing nil uses the SDK's managed cache.
+        let voz = try await Voz(directory: directory?.path(percentEncoded: false)) { fetched in
+            progress(.loading(fraction: fetched.fraction))
         }
         self.voz = voz
         return voz
