@@ -28,7 +28,7 @@ prompt covers Clipper, and `brew trust desert-ant-labs/tap` covers
 anything Desert Ant publishes later.
 
 The three models come off Hugging Face on first run and are cached for every
-run after: Voz is 466MB, Title 280MB, Clips 275MB. Nothing is uploaded and
+run after: Voz is 399MB, Title 247MB, Clips 301MB. Nothing is uploaded and
 nothing needs an account.
 
 Clipper checks for updates once a day with
@@ -59,7 +59,7 @@ mise run run       # build Release and open the app
 
 The three models come off the Hub on first use and are cached, so nothing has
 to be installed first. `mise run models` fetches them ahead of that run, which
-is worth doing before a demo: Title alone is 280MB.
+is worth doing before a demo: Title alone is 247MB.
 
 Drop a video on the window, open one with the toolbar button, or pass one to
 the app: `open -a Clipper my-talk.mp4`. Pick a clip to preview the cut, then
@@ -130,15 +130,18 @@ which downloads the revision the SDK is pinned to.
 
 ## Requirements
 
-macOS 26 or later on Apple Silicon, and Xcode 27. MLX has no x86_64 backend and
-Voz's Core ML buffers are `Float16`, so the `mise` tasks pass `ARCHS=arm64`.
-Building from Xcode's UI needs the same.
+macOS 26 or later on Apple Silicon, and Xcode 27. Voz's Core ML buffers are
+`Float16`, so the `mise` tasks pass `ARCHS=arm64`. Building from Xcode's UI
+needs the same.
 
 Both packages resolve from their released tags:
 [`desert-ant-core`](https://github.com/Desert-Ant-Labs/desert-ant-core) for the
 models, [`desert-ant-swift`](https://github.com/Desert-Ant-Labs/desert-ant-swift)
-for the brand kit. `Packages/MLXTrait` is a local manifest that enables the
-core's `MLX` trait, which an Xcode project cannot declare on its own.
+for the brand kit.
+
+Clipper builds and runs without a Desert Ant API key. A release build needs one:
+put `DAL_API_KEY = dal_...` in `Secrets.xcconfig` next to `project.yml`, which
+git ignores. The CLI reads `DAL_API_KEY` from the environment when set.
 
 To sign with your own certificate, run `mise set --file mise.local.toml
 CLIPPER_TEAM_ID=XXXXXXXXXX`. Left alone, a build is signed to this machine.

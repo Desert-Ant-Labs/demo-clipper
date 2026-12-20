@@ -7,10 +7,10 @@
 
 What it makes, under `~/Library/Application Support/Clipper/Models`:
 
-    clips/clips.mlmodelc          the multifunction Core ML package
+    clips/ant/clips.antk          the Ant Kernels weights (compiled to Core ML on load)
     clips/clip_tokenizer.bin      the vocab, as published
-    voz/                          the recognizer, three Core ML programs and sidecars
-    title/                        the MLX card model, ~280 MB
+    voz/                          the recognizer, Ant Kernels weights and sidecars
+    title/ant/title.antk          the Ant Kernels card model, ~247 MB
 
 The names are the SDK's, not ours: `Clips(directory:)` adopts a directory only
 when every file `ClipModel` declares is present under exactly those names, and
@@ -52,9 +52,9 @@ TITLE_REPO = "desert-ant-labs/title"
 #: SDK's own pins, and checked against them rather than trusted. A demo running
 #: different weights than the SDK declares is a bug that looks like a model
 #: regression.
-REVISION = "v0.1.0"
-VOZ_REVISION = "v0.5.0"
-TITLE_REVISION = "v0.1.0"
+REVISION = "v0.2.1"
+VOZ_REVISION = "v0.7.0"
+TITLE_REVISION = "v0.4.0"
 CORE = Path(__file__).resolve().parent.parent.parent / "desert-ant-core"
 
 
@@ -85,8 +85,8 @@ def fetch_clips(destination: Path) -> None:
     os.environ.pop("HF_TOKEN", None)
     snapshot = Path(snapshot_download(
         REPO, revision=REVISION,
-        allow_patterns=["clips.mlmodelc/*", "clip_tokenizer.bin"]))
-    install(snapshot, destination, ("clips.mlmodelc", "clip_tokenizer.bin"))
+        allow_patterns=["ant/clips.antk", "clip_tokenizer.bin"]))
+    install(snapshot, destination, ("ant/clips.antk", "clip_tokenizer.bin"))
 
 
 def fetch_voz(destination: Path) -> None:
@@ -96,14 +96,13 @@ def fetch_voz(destination: Path) -> None:
     except ImportError:
         sys.exit("huggingface_hub is not installed: pip install huggingface_hub")
     check_revision(CORE / "Sources/Voz/Catalog.swift", VOZ_REVISION)
-    print(f"Voz from {VOZ_REPO} at {VOZ_REVISION} (~337 MB)")
+    print(f"Voz from {VOZ_REPO} at {VOZ_REVISION} (~399 MB)")
     os.environ.pop("HF_TOKEN", None)
     snapshot = Path(snapshot_download(
         VOZ_REPO, revision=VOZ_REVISION,
-        allow_patterns=["*.mlmodelc/*", "meta.json", "vocab.json", "embedding.f16"]))
+        allow_patterns=["ant/encoder.antk", "meta.json", "vocab.json", "embedding.f16"]))
     install(snapshot, destination,
-            ("encoder.mlmodelc", "mel.mlmodelc", "decoder.mlmodelc",
-             "meta.json", "vocab.json", "embedding.f16"))
+            ("ant/encoder.antk", "meta.json", "vocab.json", "embedding.f16"))
 
 
 def fetch_title(destination: Path) -> None:
@@ -114,16 +113,15 @@ def fetch_title(destination: Path) -> None:
         sys.exit("huggingface_hub is not installed: pip install huggingface_hub, "
                  "or pass --title to install from a local build instead")
     check_revision(CORE / "Sources/Title/Catalog.swift", TITLE_REVISION)
-    print(f"Title from {TITLE_REPO} at {TITLE_REVISION} (~280 MB)")
+    print(f"Title from {TITLE_REPO} at {TITLE_REVISION} (~247 MB)")
     os.environ.pop("HF_TOKEN", None)
-    snapshot = Path(snapshot_download(TITLE_REPO, revision=TITLE_REVISION))
+    snapshot = Path(snapshot_download(
+        TITLE_REPO, revision=TITLE_REVISION,
+        allow_patterns=["ant/title.antk"]))
     if destination.is_symlink():
         destination.unlink()
     destination.mkdir(parents=True, exist_ok=True)
-    install(snapshot, destination,
-            ("config.json", "generation_config.json", "model.safetensors",
-             "model.safetensors.index.json", "tokenizer.json",
-             "tokenizer_config.json", "chat_template.jinja"))
+    install(snapshot, destination, ("ant/title.antk",))
 
 
 def install(source: Path, destination: Path, names: tuple[str, ...]) -> None:
@@ -133,6 +131,7 @@ def install(source: Path, destination: Path, names: tuple[str, ...]) -> None:
         if not origin.exists():
             sys.exit(f"no {name} in {source}")
         target = destination / name
+        target.parent.mkdir(parents=True, exist_ok=True)
         if target.is_symlink() or target.is_file():
             target.unlink()
         elif target.is_dir():
@@ -145,8 +144,8 @@ def install(source: Path, destination: Path, names: tuple[str, ...]) -> None:
 
 
 def link_title(source: Path, destination: Path) -> None:
-    if not (source / "config.json").exists():
-        sys.exit(f"no MLX model at {source} (config.json missing)")
+    if not (source / "ant/title.antk").exists():
+        sys.exit(f"no Title model at {source} (ant/title.antk missing)")
     if destination.is_symlink() or destination.exists():
         if destination.is_symlink() or destination.is_file():
             destination.unlink()
@@ -160,12 +159,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--clips-local", type=Path,
                         default=os.environ.get("CLIPPER_CLIPS_RELEASE"),
-                        help="install from a local directory holding clips.mlmodelc and "
+                        help="install from a local directory holding ant/clips.antk and "
                              "clip_tokenizer.bin (clips-training/release/clip-sdk) instead "
                              "of downloading. For testing a build before it is published")
     parser.add_argument("--title", type=Path,
                         default=os.environ.get("CLIPPER_TITLE_RELEASE"),
-                        help="symlink a local MLX model directory "
+                        help="symlink a local Title model directory holding ant/title.antk "
                              "(title-training/release/title) instead of downloading. "
                              "For testing a build before it is published")
     parser.add_argument("--dest", type=Path,
@@ -178,7 +177,7 @@ def main() -> None:
     if options.clips_local:
         local = Path(options.clips_local)
         print(f"Clips from {local} (local, NOT the published artifact)")
-        install(local, clips, ("clips.mlmodelc", "clip_tokenizer.bin"))
+        install(local, clips, ("ant/clips.antk", "clip_tokenizer.bin"))
     else:
         fetch_clips(clips)
 

@@ -1,5 +1,6 @@
 import Clips
 import Foundation
+import Title
 import Voz
 
 /// Where the models are read from.
@@ -21,7 +22,7 @@ struct ModelLocations: Sendable, Equatable {
     /// SDK's, and a directory missing any of them is not adopted.
     var clips: URL?
 
-    /// An MLX model folder: `config.json`, `model.safetensors`, `tokenizer.json`.
+    /// A directory holding the files in ``titleFiles``.
     var title: URL?
 
     /// A directory holding the files in ``vozFiles``.
@@ -52,13 +53,16 @@ struct ModelLocations: Sendable, Equatable {
     /// from it, since a copy goes stale silently: a directory missing a declared
     /// file is not adopted and the app falls back without saying so.
     ///
-    /// The trailing `/` marks a directory in the SDK's manifest (`clips.mlmodelc`
-    /// is a compiled bundle, not a file); `FileManager` does not need it.
+    /// A trailing `/` marks a directory in the SDK's manifest; `FileManager`
+    /// does not need it.
     static let clipsFiles: [String] =
         (ClipModel.files[.apple] ?? []).map { $0.hasSuffix("/") ? String($0.dropLast()) : $0 }
 
-    /// The files an MLX model folder has to have for the writer to load.
-    static let titleFiles = ["config.json", "tokenizer.json"]
+    /// The files the Title SDK insists on, asked of the SDK for the same
+    /// reason as ``clipsFiles``.
+    static let titleFiles: [String] =
+        (TitleModel.runtimeFiles[.antKernels] ?? [TitleModel.antKernels])
+            .map { $0.hasSuffix("/") ? String($0.dropLast()) : $0 }
 
     /// The files the Voz SDK insists on, asked of the SDK for the same
     /// reason as ``clipsFiles``.
@@ -87,9 +91,6 @@ struct ModelLocations: Sendable, Equatable {
         case "voz": vozFiles
         default: titleFiles
         }
-        // Resolved: MLX enumerates the directory for its weights, and
-        // enumerating a symlink yields nothing, so the model builds from
-        // `config.json` and fails on an arbitrary missing tensor.
         return candidates.first { missing(wanted, in: $0).isEmpty }?.resolvingSymlinksInPath()
     }
 }

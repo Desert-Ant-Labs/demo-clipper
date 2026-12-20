@@ -18,7 +18,7 @@ final class ModelWarmup {
 
     /// Fetching weights and getting them ready are separate waits, and the
     /// second is the long one on a first run: Core ML compiles the selector for
-    /// this machine, and MLX reads the card model's weights. Neither reports a
+    /// this machine, and Ant Kernels loads the card model. Neither reports a
     /// fraction, so preparing says so and counts nothing.
     enum State: Equatable {
         case idle

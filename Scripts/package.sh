@@ -100,6 +100,12 @@ if [ -d "$SPARKLE" ] && [ -n "$IDENTITY" ] && ! xcrun stapler validate "$APP" >/
 fi
 
 VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$APP/Contents/Info.plist")
+
+# A release without the key runs the models unlicensed.
+if [ -n "$IDENTITY" ] && [ -z "$(/usr/libexec/PlistBuddy -c "Print DAL_API_KEY" "$APP/Contents/Info.plist" 2>/dev/null)" ]; then
+    echo "The app has no DAL_API_KEY. Put the key in Secrets.xcconfig and build again."
+    exit 1
+fi
 DMG="$DIST_DIR/$APP_NAME-$VERSION.dmg"
 
 # Captured rather than tested through a pipe. `grep -q` exits on its first
@@ -146,9 +152,17 @@ if [ -n "$GENERATE_APPCAST" ] && [ -n "$SIGNING" ]; then
     rm -rf "$FEED"
 fi
 
+# The Homebrew cask for Desert-Ant-Labs/homebrew-tap, with this disk image's checksum.
+if [ -f Scripts/homebrew/clipper.rb ]; then
+    SHA=$(shasum -a 256 "$DMG" | cut -d' ' -f1)
+    sed -e "s/@VERSION@/$VERSION/" -e "s/@SHA256@/$SHA/" Scripts/homebrew/clipper.rb \
+        >"$DIST_DIR/clipper.rb"
+fi
+
 echo
 echo "$DMG  ($(du -h "$DMG" | cut -f1))"
 [ -f "$DIST_DIR/appcast.xml" ] && echo "$DIST_DIR/appcast.xml"
+[ -f "$DIST_DIR/clipper.rb" ] && echo "$DIST_DIR/clipper.rb"
 codesign -dvv "$APP" 2>&1 | grep -E "^Authority|^Signature" | sed 's/^/    /' || true
 
 VERDICT=$(spctl -a -t exec -vv "$APP" 2>&1 | grep "accepted" || true)

@@ -1,0 +1,75 @@
+name: Publish Homebrew Cask
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish (for example, v1.0.10)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  publish-cask:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check package manager token
+        id: token
+        env:
+          PACKAGE_MANAGERS_TOKEN: ${{ secrets.PACKAGE_MANAGERS_TOKEN }}
+        run: |
+          if [ -n "$PACKAGE_MANAGERS_TOKEN" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::PACKAGE_MANAGERS_TOKEN is not set; skipping automatic Homebrew cask publishing."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout repository
+        if: steps.token.outputs.configured == 'true'
+        uses: actions/checkout@v4
+
+      - name: Resolve release tag and download DMG
+        if: steps.token.outputs.configured == 'true'
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${{ github.event.inputs.tag || github.event.release.tag_name }}"
+          version="${tag#v}"
+          dmg="Clipper-${version}.dmg"
+          mkdir -p dist
+          gh release download "$tag" -R "${GITHUB_REPOSITORY}" -p "$dmg" -D dist --clobber
+          sha="$(sha256sum "dist/$dmg" | awk '{print $1}')"
+          sed -e "s/@VERSION@/$version/" -e "s/@SHA256@/$sha/" \
+            Scripts/homebrew/clipper.rb > dist/clipper.rb
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout homebrew-tap
+        if: steps.token.outputs.configured == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: Desert-Ant-Labs/homebrew-tap
+          token: ${{ secrets.PACKAGE_MANAGERS_TOKEN }}
+          path: homebrew-tap
+
+      - name: Publish Homebrew cask
+        if: steps.token.outputs.configured == 'true'
+        run: |
+          version="${{ steps.release.outputs.version }}"
+          mkdir -p homebrew-tap/Casks
+          cp dist/clipper.rb homebrew-tap/Casks/clipper.rb
+          cd homebrew-tap
+          git config user.name "desert-ant-release-bot"
+          git config user.email "release@desertant.com"
+          if git diff --quiet -- Casks/clipper.rb; then
+            echo "homebrew-tap already has clipper $version."
+            exit 0
+          fi
+          git add Casks/clipper.rb
+          git commit -m "clipper $version"
+          git push

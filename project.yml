@@ -5,9 +5,8 @@ options:
   deploymentTarget:
     macOS: "26.0"
 
-# Apple Silicon only, which is not a restriction this app adds: MLX runs the
-# card model and has no x86_64 backend, and Voz's Core ML buffers are
-# `Float16`, a type the compiler marks unavailable on x86_64 macOS.
+# Apple Silicon only: Voz's Core ML buffers are `Float16`, a type the compiler
+# marks unavailable on x86_64 macOS.
 settings:
   base:
     ARCHS: arm64
@@ -17,17 +16,12 @@ packages:
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle.git
     from: 2.10.0
-  MLXTrait:
-    path: Packages/MLXTrait
   DesertAntCore:
     url: https://github.com/Desert-Ant-Labs/desert-ant-core.git
-    # The same package, same floor, is declared in Packages/MLXTrait/Package.swift
-    # (which adds the MLX trait). Bump both together; `mise run generate`
-    # refuses to run while they disagree.
-    from: 5.0.0
+    from: 7.0.3
   DesertAntSwift:
     url: https://github.com/Desert-Ant-Labs/desert-ant-swift.git
-    from: 2.1.2
+    from: 2.1.3
   ArgumentParser:
     url: https://github.com/apple/swift-argument-parser.git
     from: 1.5.0
@@ -36,14 +30,14 @@ targets:
   Clipper:
     type: application
     platform: macOS
+    # Secrets.xcconfig holds the Desert Ant API key and stays out of git.
+    configFiles:
+      Debug: Config.xcconfig
+      Release: Config.xcconfig
     sources:
       - path: App/Sources
       - path: App/AppIcon.icon
     dependencies:
-      # `Title` is behind the core's `MLX` package trait, which an Xcode
-      # project cannot declare. `MLXTrait` is a local manifest that does.
-      - package: MLXTrait
-        product: MLXTrait
       - package: DesertAntCore
         product: Clips
       - package: DesertAntCore
@@ -52,6 +46,8 @@ targets:
         product: Transcript
       - package: DesertAntCore
         product: Voz
+      - package: DesertAntCore
+        product: DesertAnt
       - package: DesertAntSwift
         product: DesertAntUI
       - package: Sparkle
@@ -60,13 +56,14 @@ targets:
       properties:
         CFBundleDisplayName: Clipper
         NSHumanReadableCopyright: © 2026 Desert Ant Labs B.V. Clipper is MIT licensed. The models are under the Desert Ant Labs Source-Available License.
-        CFBundleShortVersionString: "1.0.9"
-        CFBundleVersion: "10"
+        CFBundleShortVersionString: "1.0.10"
+        CFBundleVersion: "11"
         LSMinimumSystemVersion: "26.0"
         LSApplicationCategoryType: public.app-category.utilities
         SUFeedURL: https://github.com/Desert-Ant-Labs/demo-clipper/releases/latest/download/appcast.xml
         SUPublicEDKey: W6J9bh7OT4fjiPjLiH3CjXMsEUK5esRKVZ/3d/hO6dY=
         SUEnableAutomaticChecks: true
+        DAL_API_KEY: $(DAL_API_KEY)
         NSNetworkVolumesUsageDescription: Clipper reads recordings, and any clip model you point it at, from wherever you keep them.
         NSRemovableVolumesUsageDescription: Clipper reads recordings, and any clip model you point it at, from wherever you keep them.
         CFBundleDocumentTypes:
@@ -109,6 +106,8 @@ targets:
         product: Transcript
       - package: DesertAntCore
         product: Voz
+      - package: DesertAntCore
+        product: DesertAnt
       - package: ArgumentParser
         product: ArgumentParser
     settings:
@@ -145,9 +144,8 @@ targets:
         GENERATE_INFOPLIST_FILE: "YES"
 
 # Declared rather than left to Xcode, which autocreates them on demand and
-# loses them on the next `xcodegen generate`. Run is Release: the card model
-# goes through MLX, and a debug build of it is slow enough to change how the
-# app feels.
+# loses them on the next `xcodegen generate`. Run is Release: the models are
+# slow enough in a debug build to change how the app feels.
 schemes:
   Clipper:
     build:
