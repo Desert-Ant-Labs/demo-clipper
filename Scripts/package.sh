@@ -152,9 +152,17 @@ if [ -n "$GENERATE_APPCAST" ] && [ -n "$SIGNING" ]; then
     rm -rf "$FEED"
 fi
 
+# The Homebrew cask for Desert-Ant-Labs/homebrew-tap, with this disk image's checksum.
+if [ -f Scripts/homebrew/clipper.rb ]; then
+    SHA=$(shasum -a 256 "$DMG" | cut -d' ' -f1)
+    sed -e "s/@VERSION@/$VERSION/" -e "s/@SHA256@/$SHA/" Scripts/homebrew/clipper.rb \
+        >"$DIST_DIR/clipper.rb"
+fi
+
 echo
 echo "$DMG  ($(du -h "$DMG" | cut -f1))"
 [ -f "$DIST_DIR/appcast.xml" ] && echo "$DIST_DIR/appcast.xml"
+[ -f "$DIST_DIR/clipper.rb" ] && echo "$DIST_DIR/clipper.rb"
 codesign -dvv "$APP" 2>&1 | grep -E "^Authority|^Signature" | sed 's/^/    /' || true
 
 VERDICT=$(spctl -a -t exec -vv "$APP" 2>&1 | grep "accepted" || true)
